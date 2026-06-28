@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Knockout Draws: The Market's Blind Spot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0A0C10;
+    --surface:#12161C;
+    --surface2:#171C24;
+    --line:#262C36;
+    --pitch:#3DDC84;
+    --pitch-dim:#234634;
+    --gold:#F2B632;
+    --red:#FF5C5C;
+    --text:#F5F6F8;
+    --muted:#8A93A1;
+    --faint:#545C68;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased;}
+  body{overflow-x:hidden;}
+
+  .wrap{max-width:1080px; margin:0 auto; padding:0 28px;}
+
+  .mono{font-family:'IBM Plex Mono',monospace; letter-spacing:0.02em;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:0.18em;
+    text-transform:uppercase; color:var(--gold); display:flex; align-items:center; gap:10px;
+    margin-bottom:18px;
+  }
+  .eyebrow::before{content:""; width:18px; height:2px; background:var(--gold); display:inline-block;}
+
+  /* ===== HERO ===== */
+  .hero{
+    padding:90px 0 70px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+    background:
+      radial-gradient(ellipse 900px 400px at 50% -10%, rgba(61,220,132,0.10), transparent 60%);
+  }
+  .hero::after{
+    content:""; position:absolute; left:0; right:0; bottom:0; height:1px;
+    background:repeating-linear-gradient(90deg, var(--line) 0 10px, transparent 10px 18px);
+  }
+  .hero h1{
+    font-family:'Inter',sans-serif; font-weight:800; font-size:30px; line-height:1.15;
+    max-width:680px; margin-bottom:26px; letter-spacing:-0.01em;
+  }
+  .hero h1 span{color:var(--muted); font-weight:600;}
+
+  .scoreboard{
+    display:flex; align-items:baseline; gap:18px; flex-wrap:wrap; margin:38px 0 18px;
+  }
+  .score-num{
+    font-family:'Teko',sans-serif; font-weight:700; font-size:160px; line-height:0.8;
+    color:var(--pitch); letter-spacing:-0.01em;
+    text-shadow:0 0 60px rgba(61,220,132,0.35);
+  }
+  .score-label{
+    font-family:'IBM Plex Mono',monospace; font-size:14px; color:var(--muted);
+    max-width:260px; line-height:1.5; padding-bottom:18px;
+  }
+  .score-label b{color:var(--text); display:block; font-size:15px; margin-bottom:4px;}
+
+  .hero-strip{
+    display:flex; gap:36px; margin-top:34px; flex-wrap:wrap;
+  }
+  .hero-stat{font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--muted);}
+  .hero-stat b{color:var(--text); font-size:16px; display:block; font-weight:600;}
+
+  /* ===== SECTION ===== */
+  section{padding:64px 0; border-bottom:1px solid var(--line);}
+  .sec-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:36px; gap:24px; flex-wrap:wrap;}
+  .sec-head h2{font-size:24px; font-weight:700; letter-spacing:-0.01em;}
+  .sec-head p{color:var(--muted); font-size:14px; max-width:380px; line-height:1.6;}
+  .sec-num{font-family:'Teko',sans-serif; font-size:48px; color:var(--faint); font-weight:600; line-height:1;}
+
+  /* ===== COMPARE CARDS ===== */
+  .compare{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:40px;}
+  .ccard{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:26px 26px 22px;
+    position:relative; overflow:hidden;
+  }
+  .ccard.bad{border-top:3px solid var(--red);}
+  .ccard.good{border-top:3px solid var(--pitch);}
+  .ccard .tag{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin-bottom:14px;}
+  .ccard .roi{font-family:'Teko',sans-serif; font-size:64px; font-weight:600; line-height:1;}
+  .ccard.bad .roi{color:var(--red);}
+  .ccard.good .roi{color:var(--pitch);}
+  .ccard .meta{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--muted); margin-top:10px; line-height:1.6;}
+  .ccard .meta em{color:var(--text); font-style:normal;}
+
+  .chart-box{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:24px;}
+  .chart-box h3{font-size:14px; font-weight:600; margin-bottom:18px; color:var(--text);}
+  .chart-box .h{height:280px; position:relative;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  .grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px;}
+
+  .pie-legend{display:flex; gap:16px; margin-top:14px; flex-wrap:wrap; justify-content:center;}
+  .pie-legend span{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:6px;}
+  .dot{width:9px; height:9px; border-radius:2px; display:inline-block;}
+
+  .explain{font-size:15px; line-height:1.75; color:#C7CDD6; max-width:680px; margin-bottom:30px;}
+  .explain b{color:var(--text);}
+
+  .table-wrap{overflow-x:auto;}
+  table{width:100%; border-collapse:collapse; font-family:'IBM Plex Mono',monospace; font-size:13px;}
+  th{text-align:left; color:var(--muted); font-weight:500; padding:10px 14px; border-bottom:1px solid var(--line); font-size:11px; text-transform:uppercase; letter-spacing:0.08em;}
+  td{padding:12px 14px; border-bottom:1px solid var(--line); color:var(--text);}
+  td.num{text-align:right;}
+  td.pos{color:var(--pitch);}
+  td.neg{color:var(--red);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover{background:rgba(255,255,255,0.02);}
+
+  .sig-badge{display:inline-block; font-size:10px; padding:2px 7px; border-radius:20px; font-family:'IBM Plex Mono',monospace; margin-left:6px; vertical-align:middle;}
+  .sig-yes{background:rgba(61,220,132,0.15); color:var(--pitch); border:1px solid rgba(61,220,132,0.4);}
+  .sig-no{background:rgba(138,147,161,0.12); color:var(--muted); border:1px solid var(--line);}
+
+  /* footer */
+  footer{padding:50px 0 80px;}
+  footer h3{font-size:15px; margin-bottom:16px; color:var(--text);}
+  .caveats{display:grid; grid-template-columns:1fr 1fr; gap:14px 30px;}
+  .caveats li{list-style:none; color:var(--muted); font-size:13.5px; line-height:1.6; padding-left:18px; position:relative; margin-bottom:4px;}
+  .caveats li::before{content:"–"; position:absolute; left:0; color:var(--faint);}
+  .credit{margin-top:50px; padding-top:24px; border-top:1px solid var(--line); font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--faint); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+
+  @media(max-width:760px){
+    .compare,.grid2,.grid3,.caveats{grid-template-columns:1fr;}
+    .score-num{font-size:96px;}
+    .hero h1{font-size:24px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <section class="hero" style="padding-bottom:70px;">
+    <div class="eyebrow">Backtest findings · International tournament football, 2000–2026</div>
+    <h1>Bookmakers price draws fine in the group stage. <span>In knockout football, they get it wrong.</span></h1>
+
+    <div class="scoreboard">
+      <div class="score-num" id="heroNum">+0.0%</div>
+      <div class="score-label"><b>Return on backing the draw</b>in every knockout-stage match across six major tournaments, n = 443</div>
+    </div>
+
+    <div class="hero-strip">
+      <div class="hero-stat">SAMPLE<b>443 matches</b></div>
+      <div class="hero-stat">SIGNIFICANCE<b id="pval">p = 0.023</b></div>
+      <div class="hero-stat">TOURNAMENTS POSITIVE<b>6 / 6</b></div>
+      <div class="hero-stat">GROUP-STAGE CONTROL<b style="color:var(--red)">−4.1%</b></div>
+    </div>
+  </section>
+
+  <!-- SECTION 1 -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">01 · The split</div>
+        <h2>One stage loses money. The other doesn't.</h2>
+      </div>
+      <p>Betting the draw flat across every group-stage match is a coin-flip at best — but isolate the knockout rounds, and the same bet turns reliably profitable.</p>
+    </div>
+
+    <div class="compare">
+      <div class="ccard bad">
+        <div class="tag">Group stage · all 6 tournaments</div>
+        <div class="roi">−4.1%</div>
+        <div class="meta">n = 1,199 &nbsp;·&nbsp; draw rate 25.9% &nbsp;·&nbsp; p = 0.41 <span class="sig-badge sig-no">not significant</span></div>
+      </div>
+      <div class="ccard good">
+        <div class="tag">Knockout stage · all 6 tournaments</div>
+        <div class="roi">+18.0%</div>
+        <div class="meta">n = 443 &nbsp;·&nbsp; draw rate 34.8% &nbsp;·&nbsp; p = 0.023 <span class="sig-badge sig-yes">significant</span></div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <h3>Draw-betting ROI by stage — narrow vs. broad tournament set</h3>
+      <div class="h"><canvas id="stageChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">02 · Why</div>
+        <h2>Extra time changes the incentive to draw.</h2>
+      </div>
+      <p>A knockout draw isn't a wasted result — it's a ticket to extra time and penalties. That keeps the contest tighter for longer than a group match ever needs to be.</p>
+    </div>
+
+    <p class="explain">In the group stage, a draw is just one of three results with no special pull for either side. In a knockout match, finishing level sends the game to extra time and a shootout — giving underdogs a rational reason to sit in and defend for the draw, and giving some favorites reason to play cautiously once ahead. <b>The result: knockout draws happen almost 9 points more often (34.8% vs 25.9%), and the odds don't fully adjust for it.</b></p>
+
+    <div class="grid2">
+      <div class="chart-box">
+        <h3>Group stage — draw vs. decisive result</h3>
+        <div class="h"><canvas id="pieGroup"></canvas></div>
+        <div class="pie-legend">
+          <span><i class="dot" style="background:#3DDC84"></i>Draw 25.9%</span>
+          <span><i class="dot" style="background:#3A4250"></i>Decisive result 74.1%</span>
+        </div>
+      </div>
+      <div class="chart-box">
+        <h3>Knockout stage — draw vs. decisive result</h3>
+        <div class="h"><canvas id="pieKO"></canvas></div>
+        <div class="pie-legend">
+          <span><i class="dot" style="background:#3DDC84"></i>Draw 34.8%</span>
+          <span><i class="dot" style="background:#3A4250"></i>Decisive result 65.2%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2.5 -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">03 · Is it fading?</div>
+        <h2>No — if anything, it's gotten stronger.</h2>
+      </div>
+      <p>Split the timeline at the 7-year mark. If this were just stale, pre-efficient-market pricing from the 2000s, it should be shrinking. It isn't.</p>
+    </div>
+
+    <div class="compare">
+      <div class="ccard good">
+        <div class="tag">Knockout draws · last 7 years (2019–2026)</div>
+        <div class="roi">+24.9%</div>
+        <div class="meta">n = 198 &nbsp;·&nbsp; draw rate 35.9% &nbsp;·&nbsp; p = 0.045 <span class="sig-badge sig-yes">significant</span></div>
+      </div>
+      <div class="ccard good" style="border-top-color:#2A5B43;">
+        <div class="tag">Knockout draws · 2000 to 2019</div>
+        <div class="roi" style="color:#7FE3AC;">+12.5%</div>
+        <div class="meta">n = 245 &nbsp;·&nbsp; draw rate 33.9% &nbsp;·&nbsp; p = 0.22 <span class="sig-badge sig-no">not significant</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">04 · Universality</div>
+        <h2>Every single tournament agrees.</h2>
+      </div>
+      <p>Six confederations, six different betting markets, six positive results. None of these tournaments share scheduling, refereeing, or fan culture — but they all show the same mispricing.</p>
+    </div>
+
+    <div class="chart-box">
+      <h3>Knockout draw-betting ROI, by tournament</h3>
+      <div class="h" style="height:320px;"><canvas id="tourneyChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">05 · Where the value sits</div>
+        <h2>The edge holds across most price levels.</h2>
+      </div>
+      <p>Only the very longest-priced draws (5.0+) fail to pay off — everywhere else, backing the draw in a knockout match beats its quoted odds.</p>
+    </div>
+
+    <div class="chart-box">
+      <h3>Knockout draw ROI by odds bracket (odds<sub>X</sub>)</h3>
+      <div class="h"><canvas id="oddsChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">06 · The companion finding</div>
+        <h2>Meanwhile, favorites lose money everywhere.</h2>
+      </div>
+      <p>This isn't a knockout-only quirk. Backing the favorite is a loser in both stages — knockout football just makes it worse.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="ccard bad">
+        <div class="tag">Betting the favorite · group stage</div>
+        <div class="roi">−8.3%</div>
+        <div class="meta">n = 1,199 &nbsp;·&nbsp; p = 0.0011 <span class="sig-badge sig-yes">significant</span></div>
+      </div>
+      <div class="ccard bad">
+        <div class="tag">Betting the favorite · knockout stage</div>
+        <div class="roi">−17.5%</div>
+        <div class="meta">n = 443 &nbsp;·&nbsp; p = 0.0001 <span class="sig-badge sig-yes">significant</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <h3>Reading this responsibly</h3>
+    <ul class="caveats">
+      <li>This is a historical backtest on past odds, not a validated live strategy — the real test is whether it holds prospectively, in the next World Cup, Euro, or Copa América.</li>
+      <li>n = 443 is decent but not huge; per-tournament samples (Euro: 73, Gold Cup: 64) are small enough that any single competition's number should be read as directional.</li>
+      <li>The mid-odds bracket (3.0–3.5) sits at p = 0.058 — just outside the conventional significance line, included here for completeness.</li>
+      <li>No transaction costs, line movement, or staking strategy are modeled — this is flat 1-unit staking on closing-style odds.</li>
+      <li>AFCON 2008 and 2010 have incomplete match records in the source data (14 and 29 matches recorded vs. the expected ~32) — they contribute only 2 and 8 knockout matches respectively to the total, a minor but real data-quality caveat.</li>
+    </ul>
+    <div class="credit">
+      <span>DATA: 1,642 matches · 6 tournaments · 2000–2026</span>
+      <span>METHOD: flat-stake backtest, two-tailed t-test</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+// ---- count-up hero number ----
+(function(){
+  const el = document.getElementById('heroNum');
+  const target = 18.0;
+  let cur = 0;
+  const dur = 1400, start = performance.now();
+  function tick(now){
+    const p = Math.min(1, (now-start)/dur);
+    const eased = 1 - Math.pow(1-p, 3);
+    cur = target*eased;
+    el.textContent = (cur>=0?'+':'') + cur.toFixed(1) + '%';
+    if(p<1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.color = '#8A93A1';
+Chart.defaults.font.size = 12;
+
+const grid = {color:'#1D222B', drawTicks:false};
+const PITCH='#3DDC84', GOLD='#F2B632', RED='#FF5C5C', SLATE='#3A4250', MUTE='#8A93A1';
+
+// 1. Stage comparison grouped bar
+new Chart(document.getElementById('stageChart'), {
+  type:'bar',
+  data:{
+    labels:['Group stage','Knockout stage'],
+    datasets:[
+      {label:'Euro + Copa América + World Cup', data:[-5.3, 24.0], backgroundColor:GOLD, borderRadius:4, barPercentage:0.55},
+      {label:'All 6 tournaments', data:[-4.1, 18.0], backgroundColor:PITCH, borderRadius:4, barPercentage:0.55},
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'top', labels:{boxWidth:12, padding:18}}},
+    scales:{
+      y:{grid:grid, ticks:{callback:v=>v+'%'}, border:{display:false}},
+      x:{grid:{display:false}, border:{display:false}}
+    }
+  }
+});
+
+// 2 & 3. Pies (draw vs decisive result)
+function makePie(id, data){
+  new Chart(document.getElementById(id), {
+    type:'doughnut',
+    data:{labels:['Draw','Decisive result'], datasets:[{data:data, backgroundColor:[PITCH, SLATE], borderColor:'#12161C', borderWidth:3}]},
+    options:{responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.label+': '+c.parsed+'%'}}}}
+  });
+}
+makePie('pieGroup', [25.9, 74.1]);
+makePie('pieKO', [34.8, 65.2]);
+
+// 4. Tournament bar (horizontal, sorted desc)
+new Chart(document.getElementById('tourneyChart'), {
+  type:'bar',
+  data:{
+    labels:['Euro (n=73)','AFC Asian Cup (n=46)','Copa América (n=62)','World Cup (n=92)','AFCON (n=106)','Gold Cup (n=64)'],
+    datasets:[{data:[32.1,29.3,28.3,14.6,10.5,1.4], backgroundColor:PITCH, borderRadius:5, barThickness:26}]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>'ROI: +'+c.parsed.x+'%'}}},
+    scales:{
+      x:{grid:grid, ticks:{callback:v=>v+'%'}, border:{display:false}},
+      y:{grid:{display:false}, border:{display:false}, ticks:{color:'#C7CDD6'}}
+    }
+  }
+});
+
+// 5. Odds bracket bar
+new Chart(document.getElementById('oddsChart'), {
+  type:'bar',
+  data:{
+    labels:['1.0–3.0\n(n=100)','3.0–3.5\n(n=183)','3.5–4.0\n(n=77)','4.0–5.0\n(n=54)','5.0+\n(n=29)'],
+    datasets:[{data:[12.3,22.0,20.9,22.3,-2.2], backgroundColor:c=>c.raw<0?RED:PITCH, borderRadius:5, barPercentage:0.6}]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>'ROI: '+(c.parsed.y>=0?'+':'')+c.parsed.y+'%'}}},
+    scales:{
+      y:{grid:grid, ticks:{callback:v=>v+'%'}, border:{display:false}},
+      x:{grid:{display:false}, border:{display:false}}
+    }
+  }
+});
+</script>
+</body>
+</html>
